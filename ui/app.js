@@ -30,7 +30,7 @@
       start_with_windows: false
     },
     history: [],
-    appVersion: "5.0.1",
+    appVersion: "5.0.2",
     pendingUpdate: null,
     ytdlpVersion: "--",
     ffmpegVersion: "--",

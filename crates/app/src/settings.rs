@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-pub const APP_VERSION: &str = "5.0.1";
+pub const APP_VERSION: &str = "5.0.2";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -168,7 +168,7 @@ mod tests {
 
     #[test]
     fn version_compare() {
-        assert!(is_version_newer("5.0.1", "5.0.0"));
+        assert!(is_version_newer("5.0.2", "5.0.0"));
         assert!(is_version_newer("v5.1.0", "5.0.9"));
         assert!(!is_version_newer("5.0.0", "5.0.0"));
         assert!(!is_version_newer("4.0.1", "5.0.0"));

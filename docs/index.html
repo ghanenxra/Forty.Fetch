@@ -772,11 +772,10 @@
       <a href="#" class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
-            <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
-            <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
-            <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
-            <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+            <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#101218" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+            <path d="M6.8 7.5H9.4L16 13.6L22.6 7.5H25.2L16 16.2L6.8 7.5Z" fill="#F4F5F6"/>
+            <path d="M9.1 13.1H11.5L16 17.3L20.5 13.1H22.9L16 19.8L9.1 13.1Z" fill="#A1A9B5"/>
+            <path d="M13 20.6H19L16 24.7L13 20.6Z" fill="#7C86E8"/>
           </svg>
         </span>
         <span>Forty<span class="brand-accent">Fetch</span></span>
@@ -803,7 +802,7 @@
       <div class="container">
         <div class="meta-line">
           <span class="meta-dot" aria-hidden="true"></span>
-          <span>Release <strong class="meta-mono release-tag">v5.0.1</strong></span>
+          <span>Release <strong class="meta-mono release-tag">v5.0.2</strong></span>
           <span aria-hidden="true">&middot;</span>
           <span>Windows 10 / 11 (64-bit)</span>
           <span class="dl-counter" id="download-counter"><span aria-hidden="true">&middot;</span> <span class="meta-mono" id="dl-count">0</span> downloads</span>
@@ -845,7 +844,7 @@
       <div class="container">
         <div class="app-frame">
           <div class="frame-chrome">
-            <span>FortyFetch <span class="release-tag">v5.0.1</span></span>
+            <span>FortyFetch <span class="release-tag">v5.0.2</span></span>
             <span>Rust + WebView2</span>
           </div>
           <div class="frame-layout">
@@ -1013,11 +1012,10 @@
           <a href="#" class="brand" style="margin-bottom: 10px;">
             <span class="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
-                <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
-                <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
-                <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
-                <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+                <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#101218" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+                <path d="M6.8 7.5H9.4L16 13.6L22.6 7.5H25.2L16 16.2L6.8 7.5Z" fill="#F4F5F6"/>
+                <path d="M9.1 13.1H11.5L16 17.3L20.5 13.1H22.9L16 19.8L9.1 13.1Z" fill="#A1A9B5"/>
+                <path d="M13 20.6H19L16 24.7L13 20.6Z" fill="#7C86E8"/>
               </svg>
             </span>
             <span>Forty<span class="brand-accent">Fetch</span></span>
@@ -1081,7 +1079,7 @@
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (!data) return;
-          const tag = data.tag_name || "v5.0.1";
+          const tag = data.tag_name || "v5.0.2";
           document.querySelectorAll(".release-tag").forEach((el) => {
             el.textContent = tag;
           });
