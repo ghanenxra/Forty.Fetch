@@ -46,16 +46,20 @@ def get_source_exe() -> str:
 def create_shortcut(target_path: str, shortcut_path: str) -> None:
     target_path = os.path.abspath(target_path)
     shortcut_path = os.path.abspath(shortcut_path)
+    ps_target = target_path.replace("'", "''")
+    ps_shortcut = shortcut_path.replace("'", "''")
+    ps_workdir = os.path.dirname(target_path).replace("'", "''")
     powershell_cmd = (
         f"$WshShell = New-Object -ComObject WScript.Shell; "
-        f"$Shortcut = $WshShell.CreateShortcut('{shortcut_path}'); "
-        f"$Shortcut.TargetPath = '{target_path}'; "
-        f"$Shortcut.WorkingDirectory = '{os.path.dirname(target_path)}'; "
+        f"$Shortcut = $WshShell.CreateShortcut('{ps_shortcut}'); "
+        f"$Shortcut.TargetPath = '{ps_target}'; "
+        f"$Shortcut.WorkingDirectory = '{ps_workdir}'; "
         f"$Shortcut.Save()"
     )
     subprocess.run(
         ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", powershell_cmd],
-        creationflags=subprocess.CREATE_NO_WINDOW
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        check=True
     )
 
 
@@ -296,39 +300,49 @@ class InstallerApp(ctk.CTk):
 
         for desc, progress in steps:
             self.after(0, lambda d=desc, p=progress: self._update_progress(d, p))
-            time.sleep(0.6)
+            time.sleep(0.4)
 
-            if desc.startswith("Closing"):
-                subprocess.run(
-                    ["taskkill", "/F", "/IM", "FortyFetch.exe"],
-                    capture_output=True,
-                    creationflags=subprocess.CREATE_NO_WINDOW
-                )
-            elif desc.startswith("Creating directories"):
-                os.makedirs(self.install_dir, exist_ok=True)
-            elif desc.startswith("Extracting"):
-                dest_exe = os.path.join(self.install_dir, "FortyFetch.exe")
-                try:
-                    shutil.copy2(self.src_exe, dest_exe)
-                except Exception as e:
-                    self.after(0, lambda err=e: self._install_error(err))
-                    return
-            elif desc.startswith("Creating system shortcuts"):
-                dest_exe = os.path.join(self.install_dir, "FortyFetch.exe")
-                user_profile = os.environ.get("USERPROFILE", os.path.expanduser("~"))
-
-                if self.desktop_var.get():
-                    desktop_dir = os.path.join(user_profile, "Desktop")
-                    if os.path.exists(desktop_dir):
-                        create_shortcut(dest_exe, os.path.join(desktop_dir, f"{APP_NAME}.lnk"))
-
-                if self.start_menu_var.get():
-                    start_menu_dir = os.path.join(
-                        os.environ.get("APPDATA", os.path.join(user_profile, "AppData", "Roaming")),
-                        "Microsoft", "Windows", "Start Menu", "Programs"
+            try:
+                if desc.startswith("Closing"):
+                    subprocess.run(
+                        ["taskkill", "/F", "/IM", "FortyFetch.exe"],
+                        capture_output=True,
+                        creationflags=subprocess.CREATE_NO_WINDOW
                     )
-                    if os.path.exists(start_menu_dir):
-                        create_shortcut(dest_exe, os.path.join(start_menu_dir, f"{APP_NAME}.lnk"))
+                elif desc.startswith("Creating directories"):
+                    os.makedirs(self.install_dir, exist_ok=True)
+                elif desc.startswith("Extracting"):
+                    dest_exe = os.path.join(self.install_dir, "FortyFetch.exe")
+                    last_err = None
+                    for _ in range(5):
+                        try:
+                            shutil.copy2(self.src_exe, dest_exe)
+                            last_err = None
+                            break
+                        except PermissionError as e:
+                            last_err = e
+                            time.sleep(0.6)
+                    if last_err is not None:
+                        raise last_err
+                elif desc.startswith("Creating system shortcuts"):
+                    dest_exe = os.path.join(self.install_dir, "FortyFetch.exe")
+                    user_profile = os.environ.get("USERPROFILE", os.path.expanduser("~"))
+
+                    if self.desktop_var.get():
+                        desktop_dir = os.path.join(user_profile, "Desktop")
+                        if os.path.exists(desktop_dir):
+                            create_shortcut(dest_exe, os.path.join(desktop_dir, f"{APP_NAME}.lnk"))
+
+                    if self.start_menu_var.get():
+                        start_menu_dir = os.path.join(
+                            os.environ.get("APPDATA", os.path.join(user_profile, "AppData", "Roaming")),
+                            "Microsoft", "Windows", "Start Menu", "Programs"
+                        )
+                        if os.path.exists(start_menu_dir):
+                            create_shortcut(dest_exe, os.path.join(start_menu_dir, f"{APP_NAME}.lnk"))
+            except Exception as e:
+                self.after(0, lambda err=e: self._install_error(err))
+                return
 
         self.after(0, self._install_finished)
 

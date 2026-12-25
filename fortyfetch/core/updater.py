@@ -35,7 +35,8 @@ class UpdaterMixin:
                         self.after(0, lambda: self.prompt_and_install_app_update(tag, download_url))
                         return
                 except Exception:
-                    traceback.print_exc()
+                    if sys.stderr is not None:
+                        traceback.print_exc()
 
             self._check_and_update_tools()
 
@@ -67,7 +68,8 @@ class UpdaterMixin:
 
                 return tag, download_url
             except Exception:
-                traceback.print_exc()
+                if sys.stderr is not None:
+                    traceback.print_exc()
                 return None, None
 
         def prompt_and_install_app_update(self, tag: str, download_url: str) -> None:
@@ -114,7 +116,8 @@ class UpdaterMixin:
                     else:
                         raise RuntimeError("Downloaded file is invalid or too small.")
                 except Exception as exc:
-                    traceback.print_exc()
+                    if sys.stderr is not None:
+                        traceback.print_exc()
                     error_msg = str(exc)[:220]
                     self.after(0, lambda: messagebox.showerror("FortyFetch Update", f"Update failed: {error_msg}"))
                     self.after(0, lambda: self.status_label.configure(text="Update failed", text_color="#FF6B6B"))
@@ -124,13 +127,22 @@ class UpdaterMixin:
             threading.Thread(target=download_and_apply, daemon=True).start()
 
         def _apply_manual_update_and_restart(self, temp_file_path: str) -> None:
-            current_exe = sys.executable
-            powershell_cmd = f"Start-Sleep -Seconds 2; Copy-Item -Path '{temp_file_path}' -Destination '{current_exe}' -Force; Start-Process '{current_exe}'; Remove-Item -Path '{temp_file_path}'"
+            src = temp_file_path.replace("'", "''")
+            dst = sys.executable.replace("'", "''")
+            powershell_cmd = (
+                f"for ($i = 0; $i -lt 10; $i++) {{ "
+                f"Start-Sleep -Seconds 1; "
+                f"try {{ Copy-Item -LiteralPath '{src}' -Destination '{dst}' -Force -ErrorAction Stop; break }} "
+                f"catch {{ if ($i -eq 9) {{ throw }} }} }}; "
+                f"Start-Process -FilePath '{dst}'; "
+                f"Remove-Item -LiteralPath '{src}' -Force -ErrorAction SilentlyContinue"
+            )
             try:
                 subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", powershell_cmd], creationflags=subprocess.CREATE_NO_WINDOW)
                 self.destroy()
             except Exception as exc:
-                traceback.print_exc()
+                if sys.stderr is not None:
+                    traceback.print_exc()
                 messagebox.showerror("FortyFetch Update", f"Failed to restart and apply update: {exc}")
 
         def _check_and_update_tools(self) -> None:
@@ -221,6 +233,9 @@ class UpdaterMixin:
                 return f"yt-dlp update skipped: {str(exc)[:160]}"
 
         def _manual_update_bundled_ffmpeg(self) -> str:
+            if is_frozen_build():
+                return "FFmpeg/FFprobe are bundled inside this release. Update FortyFetch for newer binaries."
+
             if not os.path.exists(self.ffmpeg_exe) or not os.path.exists(self.ffprobe_exe):
                 return "FFmpeg/FFprobe not bundled in assets. Install them manually if needed."
 
@@ -254,9 +269,9 @@ class UpdaterMixin:
                     headers={"User-Agent": "FortyFetch/1.0"},
                 )
                 with urlrequest.urlopen(req, timeout=20) as resp:
-                    payload = resp.read().decode("utf-8", errors="replace")
-                match = re.search(r'"version"\s*:\s*"([^"]+)"', payload)
-                return match.group(1) if match else None
+                    payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+                version = payload.get("info", {}).get("version")
+                return str(version) if version else None
             except Exception:
                 return None
 

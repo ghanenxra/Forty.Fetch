@@ -159,7 +159,8 @@ class DownloadsViewMixin:
                 text_color=ACCENT_GREEN if is_completed else ACCENT_ORANGE
             ).pack(padx=6, pady=2)
 
-            if os.path.exists(self.save_path):
+            item_path = item.get("path", self.save_path)
+            if item_path and os.path.exists(item_path):
                 ctk.CTkButton(
                     right_col,
                     text="Open Folder",
@@ -170,7 +171,7 @@ class DownloadsViewMixin:
                     hover_color=PANEL_HOVER,
                     text_color=TEXT_PRIMARY,
                     font=("Segoe UI", 11),
-                    command=lambda: os.startfile(self.save_path)
+                    command=lambda p=item_path: os.startfile(p) if os.path.exists(p) else None
                 ).pack(anchor="e")
 
         def _clear_completed_downloads(self) -> None:

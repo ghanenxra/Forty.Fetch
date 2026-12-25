@@ -51,7 +51,7 @@ BADGE_BG = ("#EEF2F6", "#060C14")
 PROGRESS_TRACK = ("#E2E8F0", "#060B12")
 PLACEHOLDER_COLOR = ("#94A3B8", "#4D5869")
 
-APP_VERSION = "3.0.2"
+APP_VERSION = "4.0.1"
 APP_TITLE = f"FortyFetch v{APP_VERSION} - High Speed YouTube Downloader"
 DISCORD_URL = "https://discord.com/users/1323161662739714120"
 GITHUB_URL = "https://github.com/ghanenxra"
@@ -85,7 +85,8 @@ def resource_path(relative_path: str) -> str:
     try:
         base_path = sys._MEIPASS  # type: ignore[attr-defined]
     except Exception:
-        base_path = os.path.dirname(os.path.realpath(__file__))
+        # Resolve repo root from fortyfetch/core/common.py
+        base_path = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
     return os.path.join(base_path, relative_path)
 
 

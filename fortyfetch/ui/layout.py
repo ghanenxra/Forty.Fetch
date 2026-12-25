@@ -247,12 +247,19 @@ class LayoutMixin:
 
         def on_exit(self) -> None:
             if getattr(self, "pending_update_path", None) and os.path.exists(self.pending_update_path):
-                current_exe = sys.executable
-                new_exe = self.pending_update_path
-                powershell_cmd = f"Start-Sleep -Seconds 2; Copy-Item -Path '{new_exe}' -Destination '{current_exe}' -Force; Remove-Item -Path '{new_exe}'"
+                src = self.pending_update_path.replace("'", "''")
+                dst = sys.executable.replace("'", "''")
+                powershell_cmd = (
+                    f"for ($i = 0; $i -lt 10; $i++) {{ "
+                    f"Start-Sleep -Seconds 1; "
+                    f"try {{ Copy-Item -LiteralPath '{src}' -Destination '{dst}' -Force -ErrorAction Stop; break }} "
+                    f"catch {{}} }}; "
+                    f"Remove-Item -LiteralPath '{src}' -Force -ErrorAction SilentlyContinue"
+                )
                 try:
                     subprocess.Popen(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", powershell_cmd], creationflags=subprocess.CREATE_NO_WINDOW)
                 except Exception:
-                    traceback.print_exc()
+                    if sys.stderr is not None:
+                        traceback.print_exc()
             self.destroy()
 

@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
 import customtkinter
+from PyInstaller.utils.hooks import collect_data_files
 
 ctk_dir = os.path.dirname(customtkinter.__file__)
 
@@ -11,7 +12,7 @@ a = Analysis(
     datas=[
         ('assets', 'assets'),
         (ctk_dir, 'customtkinter'),
-    ],
+    ] + collect_data_files('yt_dlp_ejs') + collect_data_files('certifi'),
     hiddenimports=[
         'customtkinter',
         'darkdetect',
@@ -23,6 +24,9 @@ a = Analysis(
         'yt_dlp.extractor.lazy_extractors',
         'yt_dlp.downloader',
         'yt_dlp.postprocessor',
+        'yt_dlp_ejs',
+        'yt_dlp_ejs.yt',
+        'yt_dlp_ejs.yt.solver',
     ],
     hookspath=[],
     hooksconfig={},

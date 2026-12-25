@@ -468,9 +468,9 @@ class HomeViewMixin:
         def toggle_console_mode(self) -> None:
             if self.console_mode_var.get():
                 self.progress_card.pack_forget()
-                self.console_card.pack(fill="x", pady=(0, 10), before=self.footer_row.master.winfo_children()[-1])
+                self.console_card.pack(fill="x", pady=(0, 10), before=self.footer_row)
             else:
                 self.console_card.pack_forget()
-                self.progress_card.pack(fill="x", pady=(0, 10), before=self.footer_row.master.winfo_children()[-1])
+                self.progress_card.pack(fill="x", pady=(0, 10), before=self.footer_row)
 
 

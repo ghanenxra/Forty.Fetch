@@ -17,14 +17,22 @@ class CustomYtLogger:
         self.after = after_method
 
     def _write_log(self, msg: str):
-        # Strip some annoying ANSI escape sequences if any exist
-        msg = re.sub(r'\x1b\[[0-9;]*m', '', msg)
+        # Strip ANSI escape sequences and guard against closed widgets on exit
+        clean_msg = re.sub(r'\x1b\[[0-9;]*m', '', str(msg))
         def _update():
-            self.console_text.configure(state="normal")
-            self.console_text.insert("end", msg + "\n")
-            self.console_text.see("end")
-            self.console_text.configure(state="disabled")
-        self.after(0, _update)
+            try:
+                if not self.console_text.winfo_exists():
+                    return
+                self.console_text.configure(state="normal")
+                self.console_text.insert("end", clean_msg + "\n")
+                self.console_text.see("end")
+                self.console_text.configure(state="disabled")
+            except Exception:
+                pass
+        try:
+            self.after(0, _update)
+        except Exception:
+            pass
 
     def debug(self, msg):
         if not msg.startswith("[debug] "):
@@ -58,11 +66,11 @@ class DownloaderMixin:
         def progress_hook(self, data: dict) -> None:
             status = data.get("status")
             if status == "downloading":
-                p_str = data.get("_percent_str", "0%").replace("%", "").strip()
-                speed = data.get("_speed_str", "Waiting...")
-                eta = data.get("_eta_str", "")
+                raw_p = str(data.get("_percent_str") or "0%").replace("%", "").strip()
+                speed = re.sub(r'\x1b\[[0-9;]*m', '', str(data.get("_speed_str") or "Waiting...")).strip()
+                eta = re.sub(r'\x1b\[[0-9;]*m', '', str(data.get("_eta_str") or "")).strip()
                 try:
-                    clean_p_str = re.sub(r'\x1b\[[0-9;]*m', '', p_str)
+                    clean_p_str = re.sub(r'\x1b\[[0-9;]*m', '', raw_p)
                     match = re.search(r'\d+\.\d+|\d+', clean_p_str)
                     p_val = float(match.group(0)) if match else 0.0
                     p_val = max(0.0, min(100.0, p_val))
@@ -84,10 +92,21 @@ class DownloaderMixin:
                     self.speed_label.configure(text=f"Speed: {speed}{eta_text}")
                     self.status_label.configure(text="Downloading stream...", text_color=ACCENT_CYAN)
 
-                self.after(0, _update)
+                try:
+                    self.after(0, _update)
+                except Exception:
+                    pass
 
             elif status == "finished":
-                self.after(0, lambda: self.status_label.configure(text="Merging streams with FFmpeg...", text_color=ACCENT_CYAN))
+                msg = (
+                    "Extracting MP3 audio with FFmpeg..."
+                    if getattr(self, "_current_is_mp3", False)
+                    else "Merging streams with FFmpeg..."
+                )
+                try:
+                    self.after(0, lambda m=msg: self.status_label.configure(text=m, text_color=ACCENT_CYAN))
+                except Exception:
+                    pass
 
         def start_download_thread(self) -> None:
             url = self.url_entry.get().strip()
@@ -139,41 +158,53 @@ class DownloaderMixin:
             return fmt, False
 
         def download_video(self, url: str, choice: str) -> None:
-            # Lazy import of yt_dlp on background worker thread (zero startup impact)
-            import yt_dlp
-
-            fmt, is_mp3 = self._format_for_quality(choice)
-            max_conns = int(self.settings.get("max_connections", 5))
-
-            is_console = getattr(self, "console_mode_var", None) and self.console_mode_var.get()
-
-            ydl_opts: dict = {
-                "progress_hooks": [self.progress_hook],
-                "outtmpl": os.path.join(self.save_path, "%(title).180B [%(id)s].%(ext)s"),
-                "noplaylist": True,
-                "quiet": not is_console,
-                "ffmpeg_location": self.ffmpeg_location,
-                "format": fmt,
-                "merge_output_format": "mp4",
-                "nocheckcertificate": True,
-                "retries": 10,
-                "fragment_retries": 10,
-                "concurrent_fragment_downloads": max_conns,
-            }
-
-            if is_console and hasattr(self, "console_text"):
-                ydl_opts["logger"] = CustomYtLogger(self.console_text, self.after)
-
-            if is_mp3:
-                ydl_opts["postprocessors"] = [
-                    {
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": "mp3",
-                        "preferredquality": "320",
-                    }
-                ]
-
+            save_path = self.save_path
+            logger = None
             try:
+                os.makedirs(save_path, exist_ok=True)
+                # Lazy import of yt_dlp on background worker thread (zero startup impact)
+                import yt_dlp
+
+                fmt, is_mp3 = self._format_for_quality(choice)
+                self._current_is_mp3 = is_mp3
+                try:
+                    max_conns = max(1, min(16, int(self.settings.get("max_connections", 5))))
+                except (TypeError, ValueError):
+                    max_conns = 5
+
+                is_console = bool(getattr(self, "console_mode_var", None) and self.console_mode_var.get())
+
+                ydl_opts: dict = {
+                    "progress_hooks": [self.progress_hook],
+                    "outtmpl": os.path.join(save_path, "%(title).180B [%(id)s].%(ext)s"),
+                    "noplaylist": True,
+                    "quiet": not is_console,
+                    "no_color": True,
+                    "ffmpeg_location": self.ffmpeg_location,
+                    "format": fmt,
+                    "nocheckcertificate": True,
+                    "retries": 10,
+                    "fragment_retries": 10,
+                    "concurrent_fragment_downloads": max_conns,
+                    "js_runtimes": {"deno": {}, "node": {}, "bun": {}, "quickjs": {}},
+                }
+
+                if not is_mp3:
+                    ydl_opts["merge_output_format"] = "mp4"
+
+                if is_console and hasattr(self, "console_text"):
+                    logger = CustomYtLogger(self.console_text, self.after)
+                    ydl_opts["logger"] = logger
+
+                if is_mp3:
+                    ydl_opts["postprocessors"] = [
+                        {
+                            "key": "FFmpegExtractAudio",
+                            "preferredcodec": "mp3",
+                            "preferredquality": "320",
+                        }
+                    ]
+
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                     info = ydl.extract_info(url, download=True)
                     title = info.get("title", "YouTube Download") if isinstance(info, dict) else "YouTube Download"
@@ -183,7 +214,7 @@ class DownloaderMixin:
                     self.progress_bar.set(1.0)
                     self.percent_label.configure(text="100%")
                     self.circular_progress.set_progress(100)
-                    self.speed_label.configure(text=f"Saved to: {os.path.basename(self.save_path)}")
+                    self.speed_label.configure(text=f"Saved to: {os.path.basename(save_path) or save_path}")
 
                     # Add to history
                     item = {
@@ -191,7 +222,8 @@ class DownloaderMixin:
                         "format": choice,
                         "status": "Completed ✓",
                         "progress": 1.0,
-                        "date": time.strftime("%H:%M:%S")
+                        "date": time.strftime("%H:%M:%S"),
+                        "path": save_path,
                     }
                     self.downloads_history.insert(0, item)
                     self._render_download_card(item)
@@ -200,17 +232,26 @@ class DownloaderMixin:
 
                 self.after(0, _success)
             except Exception as exc:
-                traceback.print_exc()
-                error_msg = str(exc)[:220]
+                if sys.stderr is not None:
+                    traceback.print_exc()
+                error_msg = re.sub(r'\x1b\[[0-9;]*m', '', str(exc)).strip()[:500]
+                if logger is not None:
+                    logger.error(error_msg)
 
-                def _error():
+                def _error(msg=error_msg):
                     self.status_label.configure(text="Failed ✕", text_color="#FF6B6B")
                     self.speed_label.configure(text="Download encountered an error")
-                    messagebox.showerror("FortyFetch", f"Error:\n{error_msg}")
+                    messagebox.showerror("FortyFetch", f"Error:\n{msg}")
 
-                self.after(0, _error)
+                try:
+                    self.after(0, _error)
+                except Exception:
+                    pass
             finally:
-                self.after(0, self._reset_after_download)
+                try:
+                    self.after(0, self._reset_after_download)
+                except Exception:
+                    pass
 
         def _reset_after_download(self) -> None:
             self.download_btn.configure(state="normal", text="⬇   START FETCH", fg_color=ACCENT_CYAN)

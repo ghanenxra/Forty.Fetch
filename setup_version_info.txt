@@ -4,8 +4,8 @@
 # http://msdn.microsoft.com/en-us/library/ms646997.aspx
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(3, 0, 2, 0),
-    prodvers=(3, 0, 2, 0),
+    filevers=(4, 0, 1, 0),
+    prodvers=(4, 0, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -21,12 +21,12 @@ VSVersionInfo(
           [
             StringStruct(u'CompanyName', u'FortyFetch'),
             StringStruct(u'FileDescription', u'FortyFetch Setup - Installation Wizard'),
-            StringStruct(u'FileVersion', u'3.0.2.0'),
+            StringStruct(u'FileVersion', u'4.0.1.0'),
             StringStruct(u'InternalName', u'FortyFetch_Setup'),
             StringStruct(u'LegalCopyright', u'Copyright (C) 2026 FortyFetch. MIT License.'),
             StringStruct(u'OriginalFilename', u'FortyFetch_Setup.exe'),
             StringStruct(u'ProductName', u'FortyFetch'),
-            StringStruct(u'ProductVersion', u'3.0.2.0'),
+            StringStruct(u'ProductVersion', u'4.0.1.0'),
           ]
         )
       ]
