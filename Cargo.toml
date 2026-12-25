@@ -1,0 +1,9 @@
+[workspace]
+resolver = "2"
+members = ["crates/app", "crates/setup"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

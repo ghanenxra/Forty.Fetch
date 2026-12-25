@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FortyFetch Setup</title>
+  <style>
+    :root {
+      --bg: #0b0c0e;
+      --surface-1: #121417;
+      --surface-2: #181b20;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text-primary: #f4f5f6;
+      --text-secondary: #a1a9b5;
+      --text-muted: #848d9a;
+      --accent: #5e6ad2;
+      --accent-hover: #6d78e0;
+      --success: #3fb950;
+      --destructive: #f85149;
+      --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+      color-scheme: dark;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+      user-select: none;
+    }
+    .shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 24px;
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+    }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.04em;
+    }
+    .head h1 {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .head p { font-size: 12px; color: var(--text-muted); }
+    .body {
+      flex: 1;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .desc { color: var(--text-secondary); font-size: 13px; }
+    .card {
+      padding: 14px;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .label { font-size: 11.5px; font-weight: 500; color: var(--text-muted); }
+    .path-row { display: flex; gap: 8px; }
+    .path-input {
+      flex: 1;
+      height: 34px;
+      padding: 0 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      user-select: text;
+    }
+    .path-input:focus { outline: 2px solid #7c86e8; outline-offset: 1px; }
+    .checks { display: flex; flex-direction: column; gap: 10px; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .check-row input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+    .bar-track {
+      height: 4px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .status-text { font-size: 12.5px; color: var(--text-secondary); }
+    .status-text.err { color: var(--destructive); }
+    .status-text.ok { color: var(--success); }
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-1);
+    }
+    button {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      min-height: 34px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; font-weight: 600; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text-primary); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--border-strong); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="head">
+      <div class="mark">4F</div>
+      <div>
+        <h1>FortyFetch Setup</h1>
+        <p id="ver-sub">Version 5.0.0 &middot; Windows 64-bit</p>
+      </div>
+    </div>
+
+    <div class="body">
+      <p class="desc" id="desc">Install FortyFetch locally. No administrator privileges required.</p>
+
+      <div class="card" id="config-card">
+        <span class="label">Destination folder</span>
+        <div class="path-row">
+          <input class="path-input" id="install-dir" type="text" spellcheck="false" />
+          <button class="btn-secondary" type="button" id="btn-browse">Browse</button>
+        </div>
+      </div>
+
+      <div class="checks" id="checks-box">
+        <label class="check-row"><input type="checkbox" id="chk-desktop" checked /> Create Desktop shortcut</label>
+        <label class="check-row"><input type="checkbox" id="chk-start" checked /> Create Start Menu shortcut</label>
+      </div>
+
+      <div id="progress-box" hidden style="display: flex; flex-direction: column; gap: 10px; margin-top: 24px;">
+        <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+        <div class="status-text" id="status-text">Preparing installation...</div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="btn-secondary" type="button" id="btn-cancel">Cancel</button>
+      <button class="btn-primary" type="button" id="btn-action">Install</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      let mode = "ready";
+      const ipc = (cmd, payload) => {
+        if (window.ipc) window.ipc.postMessage(JSON.stringify(Object.assign({ cmd }, payload || {})));
+      };
+
+      $("btn-browse").addEventListener("click", () => ipc("browse", { current: $("install-dir").value }));
+      $("btn-cancel").addEventListener("click", () => ipc("close"));
+      $("btn-action").addEventListener("click", () => {
+        if (mode === "done") {
+          ipc("launch", { dir: $("install-dir").value });
+        } else {
+          mode = "installing";
+          $("btn-action").disabled = true;
+          $("btn-cancel").disabled = true;
+          $("config-card").hidden = true;
+          $("checks-box").hidden = true;
+          $("progress-box").hidden = false;
+          $("desc").textContent = "Installing FortyFetch on your computer.";
+          ipc("install", {
+            dir: $("install-dir").value.trim(),
+            desktop: $("chk-desktop").checked,
+            start_menu: $("chk-start").checked
+          });
+        }
+      });
+
+      window.__setupDispatch = function (msg) {
+        if (msg.type === "init") {
+          $("install-dir").value = msg.default_dir || "";
+          $("ver-sub").textContent = "Version " + (msg.version || "5.0.0") + " · Windows 64-bit";
+        } else if (msg.type === "dir") {
+          if (msg.path) $("install-dir").value = msg.path;
+        } else if (msg.type === "progress") {
+          $("bar-fill").style.transform = "scaleX(" + Math.max(0, Math.min(1, msg.fraction || 0)) + ")";
+          $("status-text").textContent = msg.label || "";
+        } else if (msg.type === "done") {
+          mode = "done";
+          $("bar-fill").style.transform = "scaleX(1)";
+          $("status-text").textContent = "Installation complete.";
+          $("status-text").className = "status-text ok";
+          $("desc").textContent = "FortyFetch is ready to use.";
+          $("btn-cancel").textContent = "Close";
+          $("btn-cancel").disabled = false;
+          $("btn-action").textContent = "Launch";
+          $("btn-action").disabled = false;
+        } else if (msg.type === "error") {
+          mode = "ready";
+          $("status-text").textContent = msg.message || "Installation failed.";
+          $("status-text").className = "status-text err";
+          $("btn-cancel").textContent = "Close";
+          $("btn-cancel").disabled = false;
+          $("btn-action").disabled = true;
+        }
+      };
+
+      window.addEventListener("DOMContentLoaded", () => ipc("ready"));
+    })();
+  </script>
+</body>
+</html>

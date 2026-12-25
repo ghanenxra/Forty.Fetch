@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FortyFetch</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">4F</div>
+        <div class="brand-text">
+          <span class="brand-name">FortyFetch</span>
+          <span class="brand-sub">Media utility</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item" type="button" data-nav="download" aria-current="page">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Download</span>
+          </span>
+          <span class="kbd" aria-hidden="true">1</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="history">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>History</span>
+          </span>
+          <span class="nav-badge" id="history-count">0</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="settings">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </span>
+          <span class="kbd" aria-hidden="true">3</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="about">
+          <span class="nav-item-left">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+            <span>About</span>
+          </span>
+          <span class="kbd" aria-hidden="true">4</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="engine-status" aria-live="polite">
+        <div class="engine-row">
+          <span class="engine-label">
+            <span class="status-dot" id="engine-dot"></span>
+            <span id="engine-state">Initializing</span>
+          </span>
+          <span class="engine-ver" id="app-ver-label">v5.0.0</span>
+        </div>
+        <div class="engine-row">
+          <span style="color: var(--text-muted);">yt-dlp</span>
+          <span class="engine-ver" id="ytdlp-ver-sidebar">--</span>
+        </div>
+        <div class="engine-row">
+          <span style="color: var(--text-muted);">FFmpeg</span>
+          <span class="engine-ver" id="ffmpeg-ver-sidebar">--</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-title">Download</div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" type="button" id="console-toggle" aria-pressed="false" title="Toggle console drawer (Ctrl+`)">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Console</span>
+          </button>
+          <button class="btn btn-secondary" type="button" id="btn-check-updates">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span id="update-btn-label">Check updates</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="views">
+        <!-- Download View -->
+        <section class="view active" id="view-download" aria-label="Download">
+          <div class="download-hero">
+            <h1>Fetch video or audio</h1>
+            <p>Paste a YouTube link, choose a preset, and save directly to disk. Local processing, no telemetry.</p>
+          </div>
+
+          <div class="panel">
+            <div class="field-label-row">
+              <label class="field-label" for="url-input">Source URL</label>
+              <span class="validation-pill" id="url-status">Video, Shorts, playlist, or channel</span>
+            </div>
+            <div class="url-box" id="url-box">
+              <svg class="icon" style="color: var(--text-muted);" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <input
+                id="url-input"
+                class="url-input"
+                type="url"
+                placeholder="https://www.youtube.com/watch?v=..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button class="btn btn-secondary" type="button" id="btn-paste" style="min-height: 28px; padding: 0 10px; font-size: 12px;">Paste</button>
+            </div>
+
+            <div class="options-grid">
+              <div>
+                <div class="field-label-row">
+                  <span class="field-label" id="quality-label">Quality preset</span>
+                </div>
+                <div class="listbox" id="quality-listbox" data-value="1080p 60fps">
+                  <button
+                    class="listbox-trigger"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-labelledby="quality-label quality-value"
+                  >
+                    <span id="quality-value">1080p 60fps</span>
+                    <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="listbox-menu" role="listbox" tabindex="-1" aria-labelledby="quality-label"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="field-label-row">
+                  <span class="field-label">Destination folder</span>
+                </div>
+                <div class="folder-picker">
+                  <span class="folder-path" id="save-path-display" title="">--</span>
+                  <button class="btn btn-ghost" type="button" id="btn-browse" style="min-height: 26px; padding: 0 9px; font-size: 12px;">Browse</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="composer-footer">
+              <div class="hint-row">
+                <span>Press</span>
+                <span class="kbd">Enter</span>
+                <span>to start</span>
+                <span aria-hidden="true">&middot;</span>
+                <span class="kbd">Ctrl+`</span>
+                <span>console</span>
+              </div>
+              <div class="action-pair">
+                <button class="btn btn-destructive" type="button" id="btn-cancel" hidden>Cancel</button>
+                <button class="btn btn-primary" type="button" id="btn-fetch">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
+                  <span id="btn-fetch-label">Fetch</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="transfer-panel" aria-live="polite">
+            <div class="ring-wrap" aria-hidden="true">
+              <svg class="ring-svg" viewBox="0 0 52 52">
+                <circle class="ring-track" cx="26" cy="26" r="22"></circle>
+                <circle class="ring-fill" id="ring-fill" cx="26" cy="26" r="22" stroke-dasharray="138.23" stroke-dashoffset="138.23"></circle>
+              </svg>
+              <span class="ring-label" id="ring-label">0%</span>
+            </div>
+            <div class="transfer-body">
+              <div class="transfer-top">
+                <span class="transfer-status" id="transfer-status">Ready</span>
+                <span class="transfer-metrics" id="transfer-metrics">Idle</span>
+              </div>
+              <div class="bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-role">
+                <div class="bar-fill" id="bar-fill"></div>
+              </div>
+              <div class="transfer-meta" id="transfer-meta">No active transfer</div>
+            </div>
+          </div>
+
+          <div class="console-panel" id="console-panel">
+            <div class="console-head">
+              <span class="console-title">engine output</span>
+              <div class="console-actions">
+                <button class="btn" type="button" id="btn-copy-log">Copy</button>
+                <button class="btn" type="button" id="btn-clear-log">Clear</button>
+              </div>
+            </div>
+            <div class="console-log" id="console-log" aria-live="off"><span class="log-dim">Ready. Output from yt-dlp and FFmpeg streams here.</span></div>
+          </div>
+        </section>
+
+        <!-- History View -->
+        <section class="view" id="view-history" aria-label="History">
+          <div class="section-bar">
+            <h2>History</h2>
+            <div class="action-pair">
+              <button class="btn btn-secondary" type="button" id="btn-open-default-dir">Open folder</button>
+              <button class="btn btn-ghost" type="button" id="btn-clear-history">Clear finished</button>
+            </div>
+          </div>
+          <div id="history-container"></div>
+        </section>
+
+        <!-- Settings View -->
+        <section class="view" id="view-settings" aria-label="Settings">
+          <div class="section-bar">
+            <h2>Settings</h2>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-title">Appearance</div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name">Theme</span>
+                <span class="setting-desc">Applies immediately across the window and title bar.</span>
+              </div>
+              <div class="segmented" role="group" aria-label="Theme">
+                <button class="seg-btn" type="button" data-theme-choice="dark" aria-pressed="true">Dark</button>
+                <button class="seg-btn" type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+                <button class="seg-btn" type="button" data-theme-choice="system" aria-pressed="false">System</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-title">Downloads</div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name" id="default-q-label">Default quality</span>
+                <span class="setting-desc">Preset selected when FortyFetch opens.</span>
+              </div>
+              <div class="listbox listbox-compact" id="default-quality-listbox" data-value="1080p 60fps">
+                <button class="listbox-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="default-q-label default-q-value">
+                  <span id="default-q-value">1080p 60fps</span>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="listbox-menu" role="listbox" tabindex="-1" aria-labelledby="default-q-label"></div>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name">Subtitles</span>
+                <span class="setting-desc">Download English subtitles when available.</span>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="false" data-setting="download_subtitles" aria-label="Download subtitles"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name">Embed thumbnail</span>
+                <span class="setting-desc">Attach cover art to supported video and audio files.</span>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="true" data-setting="embed_thumbnail" aria-label="Embed thumbnail"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name">Embed metadata &amp; chapters</span>
+                <span class="setting-desc">Write title, description, and chapter markers.</span>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="true" data-setting="embed_metadata" aria-label="Embed metadata"></button>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-title">Network</div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name" id="conn-label">Concurrent fragments</span>
+                <span class="setting-desc">Parallel chunk requests for adaptive streams.</span>
+              </div>
+              <div class="listbox listbox-compact narrow" id="conn-listbox" data-value="5">
+                <button class="listbox-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="conn-label conn-value">
+                  <span id="conn-value">5</span>
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="listbox-menu" role="listbox" tabindex="-1" aria-labelledby="conn-label"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-group">
+            <div class="settings-group-title">System</div>
+            <div class="setting-row">
+              <div class="setting-info">
+                <span class="setting-name">Start with Windows</span>
+                <span class="setting-desc">Launch FortyFetch automatically when you sign in.</span>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="false" data-setting="start_with_windows" aria-label="Start with Windows"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- About View -->
+        <section class="view" id="view-about" aria-label="About">
+          <div class="panel">
+            <div class="about-header">
+              <div class="about-brand">
+                <div class="brand-mark" aria-hidden="true">4F</div>
+                <div>
+                  <h2>FortyFetch</h2>
+                  <p style="color: var(--text-secondary); font-size: 12.5px;">Open source desktop media downloader for Windows</p>
+                </div>
+              </div>
+              <span class="chip" id="about-version-chip">v5.0.0</span>
+            </div>
+
+            <div class="about-grid">
+              <div class="spec-cell">
+                <div class="spec-label">Runtime</div>
+                <div class="spec-value">Rust + WebView2</div>
+              </div>
+              <div class="spec-cell">
+                <div class="spec-label">yt-dlp engine</div>
+                <div class="spec-value" id="about-ytdlp-ver">--</div>
+              </div>
+              <div class="spec-cell">
+                <div class="spec-label">FFmpeg</div>
+                <div class="spec-value" id="about-ffmpeg-ver">--</div>
+              </div>
+            </div>
+
+            <p style="margin-top: 16px; color: var(--text-secondary); font-size: 12.5px; line-height: 1.6;">
+              All extraction and muxing run locally on your machine using bundled open source tools.
+              FortyFetch includes no ads, no analytics, and lets you update yt-dlp directly from the header.
+            </p>
+
+            <div class="about-links">
+              <button class="btn btn-secondary" type="button" data-open-url="https://github.com/ghanenxra/Forty.Fetch">GitHub</button>
+              <button class="btn btn-secondary" type="button" data-open-url="https://discord.com/users/1323161662739714120">Discord</button>
+              <button class="btn btn-secondary" type="button" id="btn-support">Support</button>
+              <button class="btn btn-secondary" type="button" id="btn-open-bin">Open tools folder</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Support Modal -->
+  <div class="modal-backdrop" id="support-modal" role="dialog" aria-modal="true" aria-labelledby="support-title">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="support-title">Support FortyFetch</h3>
+        <button class="btn btn-ghost" type="button" id="btn-close-support" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="qr-frame">
+        <img id="qr-img" src="qr_code.png" alt="UPI payment QR code" />
+      </div>
+      <div style="text-align: center; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary);" class="selectable">
+        UPI: 9024810096@fam
+      </div>
+      <button class="btn btn-primary" type="button" data-open-url="https://www.paypal.com/paypalme/ghanenxra" style="width: 100%;">Open PayPal</button>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toast-host" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+[package]
+name = "fortyfetch-setup"
+version = "5.0.0"
+edition = "2021"
+
+[[bin]]
+name = "FortyFetch_Setup"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.33"
+wry = "0.51"
+serde_json = "1"
+rfd = "0.15"
+winreg = "0.55"
+
+[build-dependencies]
+winres = "0.1"

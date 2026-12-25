@@ -13,6 +13,9 @@ __pycache__/
 # PyInstaller / Packaging build output
 build/
 dist/
+target/
+assets/tools.zip
+assets/yt-dlp.exe
 *.log
 
 # Downloaded media files (if any are saved to workspace)
