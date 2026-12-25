@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-pub const APP_VERSION: &str = "5.0.0";
+pub const APP_VERSION: &str = "5.0.1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]

@@ -133,24 +133,30 @@
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       font-family: var(--font-display);
-      font-size: 15px;
+      font-size: 15.5px;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
+    }
+
+    .brand .brand-accent {
+      color: var(--accent-text);
+      font-weight: 500;
     }
 
     .brand-mark {
       display: grid;
       place-items: center;
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: -0.04em;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark svg {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .nav-links {
@@ -299,6 +305,67 @@
 
     .dl-counter.visible {
       display: inline;
+    }
+
+    /* One-line shell install bar */
+    .shell-install {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 600px;
+      margin-top: 18px;
+      padding: 6px 6px 6px 14px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    .shell-prompt {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-text);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .shell-code {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      scrollbar-width: none;
+    }
+
+    .shell-code::-webkit-scrollbar { display: none; }
+
+    .shell-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+      transition: background 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+    }
+
+    .shell-copy:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .shell-copy.copied {
+      color: var(--success);
+      border-color: var(--success);
     }
 
     /* Product Preview Frame */
@@ -703,8 +770,16 @@
   <header class="site-header">
     <div class="container nav-bar">
       <a href="#" class="brand">
-        <span class="brand-mark" aria-hidden="true">4F</span>
-        <span>FortyFetch</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
+            <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
+            <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
+            <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
+            <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+          </svg>
+        </span>
+        <span>Forty<span class="brand-accent">Fetch</span></span>
       </a>
 
       <nav class="nav-links" aria-label="Primary">
@@ -728,7 +803,7 @@
       <div class="container">
         <div class="meta-line">
           <span class="meta-dot" aria-hidden="true"></span>
-          <span>Release <strong class="meta-mono release-tag">v5.0.0</strong></span>
+          <span>Release <strong class="meta-mono release-tag">v5.0.1</strong></span>
           <span aria-hidden="true">&middot;</span>
           <span>Windows 10 / 11 (64-bit)</span>
           <span class="dl-counter" id="download-counter"><span aria-hidden="true">&middot;</span> <span class="meta-mono" id="dl-count">0</span> downloads</span>
@@ -749,6 +824,15 @@
           </a>
         </div>
 
+        <div class="shell-install" role="region" aria-label="PowerShell install command">
+          <span class="shell-prompt" aria-hidden="true">PS&gt;</span>
+          <code class="shell-code" id="install-cmd">irm https://ghanenxra.github.io/Forty.Fetch/install.ps1 | iex</code>
+          <button class="shell-copy" type="button" id="btn-copy-cmd" aria-label="Copy PowerShell install command">
+            <svg class="icon" style="width: 13px; height: 13px;" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="copy-cmd-label">Copy</span>
+          </button>
+        </div>
+
         <div class="cta-sub">
           <span>Open source (MIT)</span>
           <span>Bundled yt-dlp &amp; FFmpeg</span>
@@ -761,7 +845,7 @@
       <div class="container">
         <div class="app-frame">
           <div class="frame-chrome">
-            <span>FortyFetch <span class="release-tag">v5.0.0</span></span>
+            <span>FortyFetch <span class="release-tag">v5.0.1</span></span>
             <span>Rust + WebView2</span>
           </div>
           <div class="frame-layout">
@@ -817,9 +901,9 @@
           <div class="ledger-item">
             <h3>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-              In-app engine updates
+              In-app self-updates
             </h3>
-            <p>Tools extract once to local app data so launches stay fast and yt-dlp updates itself directly in place without downloading a full release.</p>
+            <p>Check updates downloads and installs newer FortyFetch releases directly in place, shows live progress, and relaunches automatically.</p>
           </div>
           <div class="ledger-item">
             <h3>
@@ -927,8 +1011,16 @@
       <div class="footer-grid">
         <div>
           <a href="#" class="brand" style="margin-bottom: 10px;">
-            <span class="brand-mark" aria-hidden="true">4F</span>
-            <span>FortyFetch</span>
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
+                <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
+                <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
+                <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
+                <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+              </svg>
+            </span>
+            <span>Forty<span class="brand-accent">Fetch</span></span>
           </a>
           <p style="max-width: 38ch; color: var(--text-muted);">
             Open source media downloader utility for Windows. Built for speed, restraint, and local control.
@@ -962,6 +1054,20 @@
     (function () {
       const repo = "ghanenxra/Forty.Fetch";
       const toggle = document.getElementById("theme-toggle");
+      const copyBtn = document.getElementById("btn-copy-cmd");
+      const copyLabel = document.getElementById("copy-cmd-label");
+      const installCmd = document.getElementById("install-cmd").textContent;
+
+      copyBtn.addEventListener("click", function () {
+        navigator.clipboard.writeText(installCmd).then(function () {
+          copyBtn.classList.add("copied");
+          copyLabel.textContent = "Copied";
+          setTimeout(function () {
+            copyBtn.classList.remove("copied");
+            copyLabel.textContent = "Copy";
+          }, 1800);
+        }).catch(function () {});
+      });
 
       toggle.addEventListener("click", function () {
         const cur = document.documentElement.getAttribute("data-theme") || "dark";
@@ -975,7 +1081,7 @@
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (!data) return;
-          const tag = data.tag_name || "v5.0.0";
+          const tag = data.tag_name || "v5.0.1";
           document.querySelectorAll(".release-tag").forEach((el) => {
             el.textContent = tag;
           });

@@ -10,9 +10,17 @@
   <div class="app-shell">
     <aside class="sidebar" aria-label="Navigation">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">4F</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
+            <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
+            <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
+            <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
+            <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+          </svg>
+        </div>
         <div class="brand-text">
-          <span class="brand-name">FortyFetch</span>
+          <span class="brand-name">Forty<span>Fetch</span></span>
           <span class="brand-sub">Media utility</span>
         </div>
       </div>
@@ -56,7 +64,7 @@
             <span class="status-dot" id="engine-dot"></span>
             <span id="engine-state">Initializing</span>
           </span>
-          <span class="engine-ver" id="app-ver-label">v5.0.0</span>
+          <span class="engine-ver" id="app-ver-label">v5.0.1</span>
         </div>
         <div class="engine-row">
           <span style="color: var(--text-muted);">yt-dlp</span>
@@ -297,13 +305,21 @@
           <div class="panel">
             <div class="about-header">
               <div class="about-brand">
-                <div class="brand-mark" aria-hidden="true">4F</div>
+                <div class="brand-mark" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
+                    <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
+                    <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
+                    <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
+                    <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+                  </svg>
+                </div>
                 <div>
-                  <h2>FortyFetch</h2>
+                  <h2>Forty<span style="color: var(--accent-text); font-weight: 500;">Fetch</span></h2>
                   <p style="color: var(--text-secondary); font-size: 12.5px;">Open source desktop media downloader for Windows</p>
                 </div>
               </div>
-              <span class="chip" id="about-version-chip">v5.0.0</span>
+              <span class="chip" id="about-version-chip">v5.0.1</span>
             </div>
 
             <div class="about-grid">
@@ -323,7 +339,7 @@
 
             <p style="margin-top: 16px; color: var(--text-secondary); font-size: 12.5px; line-height: 1.6;">
               All extraction and muxing run locally on your machine using bundled open source tools.
-              FortyFetch includes no ads, no analytics, and lets you update yt-dlp directly from the header.
+              FortyFetch includes no ads or analytics. Use Check updates in the header to download and install newer app releases.
             </p>
 
             <div class="about-links">
@@ -336,6 +352,28 @@
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- App Update Modal -->
+  <div class="modal-backdrop" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="update-title">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-head">
+        <h3 id="update-title">Update available</h3>
+        <button class="btn btn-ghost" type="button" id="btn-close-update" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div style="font-size: 13px; color: var(--text-secondary);" id="update-summary">A newer version of FortyFetch is ready to install.</div>
+      <div class="update-notes" id="update-notes"></div>
+      <div id="update-progress-wrap" hidden style="display: flex; flex-direction: column; gap: 6px;">
+        <div class="bar-track"><div class="bar-fill" id="update-bar-fill"></div></div>
+        <div style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted);" id="update-progress-text">Downloading...</div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn btn-secondary" type="button" id="btn-later-update">Later</button>
+        <button class="btn btn-primary" type="button" id="btn-install-update">Update now</button>
+      </div>
+    </div>
   </div>
 
   <!-- Support Modal -->

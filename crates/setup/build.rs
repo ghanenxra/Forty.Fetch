@@ -6,8 +6,8 @@ fn main() {
         res.set("FileDescription", "FortyFetch Setup - Installation Wizard");
         res.set("CompanyName", "FortyFetch");
         res.set("LegalCopyright", "Copyright (C) 2026 FortyFetch. MIT License.");
-        res.set("FileVersion", "5.0.0.0");
-        res.set("ProductVersion", "5.0.0.0");
+        res.set("FileVersion", "5.0.1.0");
+        res.set("ProductVersion", "5.0.1.0");
         res.set("OriginalFilename", "FortyFetch_Setup.exe");
         res.compile().expect("failed to compile Windows resources");
     }

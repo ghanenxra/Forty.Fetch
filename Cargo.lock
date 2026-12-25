@@ -777,7 +777,7 @@ dependencies = [
 
 [[package]]
 name = "fortyfetch-app"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "rfd",
  "serde",
@@ -793,7 +793,7 @@ dependencies = [
 
 [[package]]
 name = "fortyfetch-setup"
-version = "5.0.0"
+version = "5.0.1"
 dependencies = [
  "rfd",
  "serde_json",

@@ -17,7 +17,7 @@ use tao::{
 use wry::WebViewBuilder;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const APP_VERSION: &str = "5.0.0";
+const APP_VERSION: &str = "5.0.1";
 const APP_NAME: &str = "FortyFetch";
 const SETUP_HTML: &str = include_str!("../../../ui/setup.html");
 const APP_EXE_BYTES: &[u8] = include_bytes!("../../../dist/FortyFetch.exe");

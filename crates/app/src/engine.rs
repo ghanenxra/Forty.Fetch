@@ -227,35 +227,14 @@ pub fn kill_process_tree(pid: u32) {
         .status();
 }
 
-pub fn update_ytdlp(paths: &ToolPaths) -> Result<String, String> {
-    let output = Command::new(&paths.ytdlp)
-        .arg("-U")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|e| format!("Failed to run yt-dlp updater: {e}"))?;
-
-    let text = format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    )
-    .trim()
-    .to_string();
-
-    if output.status.success() {
-        Ok(text)
-    } else {
-        Err(if text.is_empty() {
-            "yt-dlp update failed".to_string()
-        } else {
-            text.chars().take(240).collect()
-        })
-    }
+pub struct ReleaseInfo {
+    pub tag: String,
+    pub exe_url: Option<String>,
+    pub exe_size: u64,
+    pub notes: String,
 }
 
-pub fn fetch_latest_app_release() -> Result<(String, Option<String>), String> {
+pub fn fetch_latest_app_release() -> Result<ReleaseInfo, String> {
     let resp = ureq::get("https://api.github.com/repos/ghanenxra/Forty.Fetch/releases/latest")
         .set("User-Agent", &format!("FortyFetch/{APP_VERSION}"))
         .set("Accept", "application/vnd.github+json")
@@ -271,12 +250,109 @@ pub fn fetch_latest_app_release() -> Result<(String, Option<String>), String> {
         .trim_start_matches(['v', 'V'])
         .to_string();
 
-    let url = json
-        .get("html_url")
+    let notes = json
+        .get("body")
         .and_then(|v| v.as_str())
-        .map(str::to_string);
+        .unwrap_or("")
+        .chars()
+        .take(600)
+        .collect::<String>();
 
-    Ok((tag, url))
+    let mut exe_url = None;
+    let mut exe_size = 0u64;
+    if let Some(assets) = json.get("assets").and_then(|v| v.as_array()) {
+        for asset in assets {
+            let name = asset.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            if name.ends_with(".exe") && !name.to_lowercase().contains("setup") {
+                exe_url = asset
+                    .get("browser_download_url")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_string);
+                exe_size = asset.get("size").and_then(|v| v.as_u64()).unwrap_or(0);
+                break;
+            }
+        }
+    }
+
+    Ok(ReleaseInfo {
+        tag,
+        exe_url,
+        exe_size,
+        notes,
+    })
+}
+
+pub fn download_app_update(
+    url: &str,
+    tag: &str,
+    mut on_progress: impl FnMut(f64, u64, u64),
+) -> Result<PathBuf, String> {
+    let resp = ureq::get(url)
+        .set("User-Agent", &format!("FortyFetch/{APP_VERSION}"))
+        .call()
+        .map_err(|e| format!("Download failed: {e}"))?;
+
+    let total: u64 = resp
+        .header("content-length")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+
+    let safe_tag: String = tag
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '-')
+        .collect();
+    let dest = std::env::temp_dir().join(format!("FortyFetch_update_{safe_tag}.exe"));
+    let mut file = File::create(&dest).map_err(|e| format!("Cannot write update file: {e}"))?;
+    let mut reader = resp.into_reader();
+    let mut buf = [0u8; 64 * 1024];
+    let mut downloaded: u64 = 0;
+
+    loop {
+        let n = io::Read::read(&mut reader, &mut buf)
+            .map_err(|e| format!("Stream read error: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        io::Write::write_all(&mut file, &buf[..n])
+            .map_err(|e| format!("Write error: {e}"))?;
+        downloaded += n as u64;
+        if total > 0 {
+            on_progress((downloaded as f64 / total as f64) * 100.0, downloaded, total);
+        } else {
+            on_progress(0.0, downloaded, 0);
+        }
+    }
+    drop(file);
+
+    if downloaded < 10 * 1024 * 1024 {
+        let _ = fs::remove_file(&dest);
+        return Err("Downloaded update file is incomplete or invalid.".to_string());
+    }
+
+    Ok(dest)
+}
+
+pub fn apply_update_and_relaunch(new_exe: &PathBuf) -> Result<(), String> {
+    let current = std::env::current_exe().map_err(|e| e.to_string())?;
+    let src = new_exe.to_string_lossy().replace('\'', "''");
+    let dst = current.to_string_lossy().replace('\'', "''");
+    let cmd = format!(
+        "for ($i = 0; $i -lt 15; $i++) {{ \
+           Start-Sleep -Milliseconds 600; \
+           try {{ Copy-Item -LiteralPath '{src}' -Destination '{dst}' -Force -ErrorAction Stop; break }} \
+           catch {{ if ($i -eq 14) {{ throw }} }} \
+         }}; \
+         Start-Process -FilePath '{dst}'; \
+         Remove-Item -LiteralPath '{src}' -Force -ErrorAction SilentlyContinue"
+    );
+    Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &cmd])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map_err(|e| format!("Failed to start updater: {e}"))?;
+    Ok(())
 }
 
 pub fn now_timestamp() -> String {

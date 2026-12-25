@@ -30,7 +30,8 @@
       start_with_windows: false
     },
     history: [],
-    appVersion: "5.0.0",
+    appVersion: "5.0.1",
+    pendingUpdate: null,
     ytdlpVersion: "--",
     ffmpegVersion: "--",
     logCount: 0,
@@ -449,6 +450,22 @@
     if (e.target === $("support-modal")) $("support-modal").classList.remove("open");
   });
 
+  function closeUpdateModal() {
+    $("update-modal").classList.remove("open");
+  }
+  $("btn-close-update").addEventListener("click", closeUpdateModal);
+  $("btn-later-update").addEventListener("click", closeUpdateModal);
+  $("btn-install-update").addEventListener("click", () => {
+    if (!state.pendingUpdate) return;
+    $("btn-install-update").disabled = true;
+    $("btn-later-update").disabled = true;
+    $("btn-close-update").disabled = true;
+    $("update-progress-wrap").hidden = false;
+    $("update-bar-fill").style.transform = "scaleX(0)";
+    $("update-progress-text").textContent = "Starting download...";
+    ipc("apply_update", state.pendingUpdate);
+  });
+
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -660,6 +677,38 @@
       case "update_state": {
         $("btn-check-updates").disabled = !!msg.busy;
         $("update-btn-label").textContent = msg.label || "Check updates";
+        break;
+      }
+      case "update_available": {
+        state.pendingUpdate = {
+          version: msg.version || "",
+          download_url: msg.download_url || ""
+        };
+        const mb = msg.size ? ` (${(msg.size / (1024 * 1024)).toFixed(1)} MB)` : "";
+        $("update-title").textContent = `FortyFetch v${msg.version} available`;
+        $("update-summary").textContent = `Ready to download and install${mb}. FortyFetch will restart automatically.`;
+        $("update-notes").textContent = msg.notes || "Bug fixes and improvements.";
+        $("update-progress-wrap").hidden = true;
+        $("btn-install-update").disabled = false;
+        $("btn-later-update").disabled = false;
+        $("btn-close-update").disabled = false;
+        $("update-modal").classList.add("open");
+        break;
+      }
+      case "update_progress": {
+        const pct = Math.max(0, Math.min(100, Number(msg.percent) || 0));
+        $("update-bar-fill").style.transform = `scaleX(${pct / 100})`;
+        const doneMb = ((msg.downloaded || 0) / (1024 * 1024)).toFixed(1);
+        const totalMb = msg.total ? ((msg.total || 0) / (1024 * 1024)).toFixed(1) : "?";
+        $("update-progress-text").textContent = `Downloading update: ${Math.round(pct)}% (${doneMb} / ${totalMb} MB)`;
+        break;
+      }
+      case "update_error": {
+        $("btn-install-update").disabled = false;
+        $("btn-later-update").disabled = false;
+        $("btn-close-update").disabled = false;
+        $("update-progress-text").textContent = msg.message || "Update failed.";
+        showToast(msg.message || "Update failed", "error");
         break;
       }
       case "toast": {

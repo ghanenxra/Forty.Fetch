@@ -4,9 +4,9 @@ mod engine;
 mod settings;
 
 use engine::{
-    build_ytdlp_args, ensure_tools_extracted, fetch_latest_app_release, kill_process_tree,
-    now_timestamp, open_path, open_url, read_clipboard_text, read_ffmpeg_version,
-    read_ytdlp_version, update_ytdlp, ToolPaths,
+    apply_update_and_relaunch, build_ytdlp_args, download_app_update, ensure_tools_extracted,
+    fetch_latest_app_release, kill_process_tree, now_timestamp, open_path, open_url,
+    read_clipboard_text, read_ffmpeg_version, read_ytdlp_version, ToolPaths,
 };
 use serde_json::{json, Value};
 use settings::{
@@ -81,6 +81,7 @@ fn load_window_icon() -> Option<Icon> {
 enum UserEvent {
     JsDispatch(Value),
     IpcMessage(String),
+    Exit,
 }
 
 struct AppState {
@@ -174,6 +175,9 @@ fn main() {
                 if let Ok(msg) = serde_json::from_str::<Value>(&raw) {
                     handle_ipc(msg, &state_for_loop, &proxy_for_loop);
                 }
+            }
+            Event::UserEvent(UserEvent::Exit) => {
+                *control_flow = ControlFlow::Exit;
             }
             Event::WindowEvent {
                 event: WindowEvent::CloseRequested,
@@ -439,63 +443,109 @@ fn handle_ipc(msg: Value, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<U
                     &p,
                     json!({ "type": "update_state", "busy": true, "label": "Checking..." }),
                 );
-                let mut messages = Vec::new();
-                let mut ytdlp_ver_new = None;
-
-                if let Ok(paths) = ensure_tools_extracted() {
-                    match update_ytdlp(&paths) {
-                        Ok(txt) => {
-                            if txt.to_lowercase().contains("up to date")
-                                || txt.to_lowercase().contains("up-to-date")
-                            {
-                                messages.push("yt-dlp is up to date".to_string());
-                            } else {
-                                messages.push("yt-dlp updated".to_string());
-                            }
-                            ytdlp_ver_new = Some(read_ytdlp_version(&paths));
-                        }
-                        Err(err) => messages.push(format!("yt-dlp: {err}")),
-                    }
-                }
-
                 match fetch_latest_app_release() {
-                    Ok((tag, release_url)) => {
-                        if !tag.is_empty() && is_version_newer(&tag, APP_VERSION) {
-                            messages.push(format!("FortyFetch v{tag} available on GitHub"));
-                            if let Some(u) = release_url {
-                                open_url(&u);
+                    Ok(info) => {
+                        if !info.tag.is_empty() && is_version_newer(&info.tag, APP_VERSION) {
+                            if let Some(exe_url) = info.exe_url {
+                                send_js(
+                                    &p,
+                                    json!({
+                                        "type": "update_available",
+                                        "version": info.tag,
+                                        "size": info.exe_size,
+                                        "notes": info.notes,
+                                        "download_url": exe_url
+                                    }),
+                                );
+                            } else {
+                                send_js(
+                                    &p,
+                                    json!({
+                                        "type": "toast",
+                                        "kind": "info",
+                                        "message": format!("FortyFetch v{} is available, but no executable asset was found.", info.tag)
+                                    }),
+                                );
                             }
                         } else {
-                            messages.push(format!("FortyFetch v{APP_VERSION} is latest"));
+                            send_js(
+                                &p,
+                                json!({
+                                    "type": "toast",
+                                    "kind": "success",
+                                    "message": format!("FortyFetch v{APP_VERSION} is up to date")
+                                }),
+                            );
                         }
                     }
-                    Err(_) => messages.push("Could not reach GitHub releases".to_string()),
+                    Err(err) => {
+                        send_js(
+                            &p,
+                            json!({
+                                "type": "toast",
+                                "kind": "error",
+                                "message": err
+                            }),
+                        );
+                    }
                 }
-
-                if let Some(yv) = ytdlp_ver_new {
-                    send_js(
-                        &p,
-                        json!({
-                            "type": "engine_status",
-                            "state": "ok",
-                            "label": "Ready",
-                            "ytdlp_version": yv
-                        }),
-                    );
-                }
-
-                send_js(
-                    &p,
-                    json!({
-                        "type": "toast",
-                        "kind": "info",
-                        "message": messages.join(" · ")
-                    }),
-                );
                 send_js(
                     &p,
                     json!({ "type": "update_state", "busy": false, "label": "Check updates" }),
                 );
+            });
+        }
+        "apply_update" => {
+            let version = msg.get("version").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let download_url = msg
+                .get("download_url")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
+            if download_url.is_empty() || !download_url.starts_with("https://") {
+                send_js(
+                    proxy,
+                    json!({ "type": "update_error", "message": "Invalid update download URL." }),
+                );
+                return;
+            }
+            let p = proxy.clone();
+            let active_pid = Arc::clone(&state.lock().unwrap().active_pid);
+            thread::spawn(move || {
+                let mut last_emit = Instant::now() - Duration::from_millis(200);
+                let result = download_app_update(&download_url, &version, |pct, done, total| {
+                    if last_emit.elapsed() >= Duration::from_millis(70) || pct >= 100.0 {
+                        last_emit = Instant::now();
+                        send_js(
+                            &p,
+                            json!({
+                                "type": "update_progress",
+                                "percent": pct,
+                                "downloaded": done,
+                                "total": total
+                            }),
+                        );
+                    }
+                });
+                match result {
+                    Ok(tmp_exe) => {
+                        let pid = active_pid.load(Ordering::SeqCst);
+                        if pid != 0 {
+                            kill_process_tree(pid);
+                        }
+                        match apply_update_and_relaunch(&tmp_exe) {
+                            Ok(()) => {
+                                let _ = p.send_event(UserEvent::Exit);
+                            }
+                            Err(err) => {
+                                send_js(&p, json!({ "type": "update_error", "message": err }));
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        send_js(&p, json!({ "type": "update_error", "message": err }));
+                    }
+                }
             });
         }
         _ => {}

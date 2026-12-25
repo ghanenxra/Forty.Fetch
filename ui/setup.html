@@ -50,16 +50,11 @@
     .mark {
       display: grid;
       place-items: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #fff;
-      font-family: var(--font-display);
-      font-weight: 700;
-      font-size: 14px;
-      letter-spacing: -0.04em;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
     }
+    .mark svg { width: 100%; height: 100%; display: block; }
     .head h1 {
       font-family: var(--font-display);
       font-size: 17px;
@@ -155,10 +150,18 @@
 <body>
   <div class="shell">
     <div class="head">
-      <div class="mark">4F</div>
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#111319" stroke="#5E6AD2" stroke-opacity="0.7" stroke-width="1.25"/>
+          <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="6.3" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="0.75"/>
+          <path d="M8 8.4H24L21.9 12H12V23.6H8V8.4Z" fill="#F4F5F6"/>
+          <path d="M8 14.3H17.1L15.6 17.4H8V14.3Z" fill="#F4F5F6"/>
+          <path d="M18.5 13.1H22V19H24.5L20.25 24.3L16 19H18.5V13.1Z" fill="#7C86E8"/>
+        </svg>
+      </div>
       <div>
-        <h1>FortyFetch Setup</h1>
-        <p id="ver-sub">Version 5.0.0 &middot; Windows 64-bit</p>
+        <h1>Forty<span style="color: #99a2f5; font-weight: 500;">Fetch</span> Setup</h1>
+        <p id="ver-sub">Version 5.0.1 &middot; Windows 64-bit</p>
       </div>
     </div>
 
@@ -222,7 +225,7 @@
       window.__setupDispatch = function (msg) {
         if (msg.type === "init") {
           $("install-dir").value = msg.default_dir || "";
-          $("ver-sub").textContent = "Version " + (msg.version || "5.0.0") + " · Windows 64-bit";
+          $("ver-sub").textContent = "Version " + (msg.version || "5.0.1") + " · Windows 64-bit";
         } else if (msg.type === "dir") {
           if (msg.path) $("install-dir").value = msg.path;
         } else if (msg.type === "progress") {
