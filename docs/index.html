@@ -741,6 +741,53 @@
       color: var(--text-muted);
     }
 
+    /* Bottom download counter strip */
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface-1);
+    }
+
+    .stats-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stats-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+
+    .stats-label {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .stats-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .stats-num {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Responsive (mobile-first min-width) */
     @media (min-width: 640px) {
       .container { padding: 0 28px; }
@@ -1003,6 +1050,20 @@
         </div>
       </div>
     </section>
+    <section class="section" style="padding: 32px 0 48px;" aria-label="Total downloads">
+      <div class="container">
+        <div class="stats-strip">
+          <div class="stats-left">
+            <span class="stats-dot" aria-hidden="true"></span>
+            <div>
+              <div class="stats-label">Total downloads</div>
+              <div class="stats-sub">Counted live across <span id="footer-release-count">18</span> GitHub releases</div>
+            </div>
+          </div>
+          <div class="stats-num" id="footer-dl-count">90</div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
@@ -1110,8 +1171,13 @@
             }
           }
           if (total > 0) {
-            document.getElementById("dl-count").textContent = total.toLocaleString("en-US");
+            const formatted = total.toLocaleString("en-US");
+            document.getElementById("dl-count").textContent = formatted;
             document.getElementById("download-counter").classList.add("visible");
+            const footerCount = document.getElementById("footer-dl-count");
+            if (footerCount) footerCount.textContent = formatted;
+            const relCount = document.getElementById("footer-release-count");
+            if (relCount) relCount.textContent = String(releases.length);
           }
         })
         .catch(() => {});
