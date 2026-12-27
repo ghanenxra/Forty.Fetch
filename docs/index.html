@@ -814,6 +814,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="#capabilities">Capabilities</a>
         <a href="#presets">Presets</a>
+        <a href="#changelog">Releases</a>
         <a href="#safety">Install note</a>
         <a href="https://github.com/ghanenxra/Forty.Fetch" target="_blank" rel="noopener">Source</a>
       </nav>
@@ -845,10 +846,10 @@
         <div class="cta-group">
           <a id="btn-download-setup" class="btn btn-primary" href="https://github.com/ghanenxra/Forty.Fetch/releases/latest/download/FortyFetch_Setup.exe">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            <span>Download Setup (<span id="setup-size">Installer</span>)</span>
+            <span>Download Setup (<span id="setup-size">95.0 MB</span>)</span>
           </a>
           <a id="btn-download-exe" class="btn btn-secondary" href="https://github.com/ghanenxra/Forty.Fetch/releases/latest/download/FortyFetch.exe">
-            <span>Portable .exe (<span id="exe-size">Standalone</span>)</span>
+            <span>Portable .exe (<span id="exe-size">94.2 MB</span>)</span>
           </a>
         </div>
 
@@ -1004,6 +1005,48 @@
       </div>
     </section>
 
+    <section class="section" id="changelog">
+      <div class="container">
+        <div class="section-head">
+          <h2>Recent releases</h2>
+          <p>Key changes shipped across the v5 Rust + WebView2 line.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Version</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono" style="color: var(--text-primary); font-weight: 600;">v5.0.4</td>
+                <td>Fixed SVG progress-ring crash that blocked Fetch from starting downloads; added runtime diagnostics in <code>last_run.log</code>.</td>
+              </tr>
+              <tr>
+                <td class="mono">v5.0.3</td>
+                <td>Fixed subtitle HTTP 429 errors (<code>en.*</code> to <code>en</code>), added live <code>yt-dlp</code> status phases, lossy UTF-8 pipe reading, and reliable background Cancel.</td>
+              </tr>
+              <tr>
+                <td class="mono">v5.0.2</td>
+                <td>Replaced the lettered icon with a minimal 3-tier chevron emblem across the app, installer, taskbar icon, and site.</td>
+              </tr>
+              <tr>
+                <td class="mono">v5.0.1</td>
+                <td>Added the PowerShell one-line installer and switched Check updates to self-update FortyFetch directly in place.</td>
+              </tr>
+              <tr>
+                <td class="mono">v5.0.0</td>
+                <td>Rewrote the desktop app and setup wizard in Rust + WebView2 with persistent history, Console drawer, and smaller binaries.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="safety">
       <div class="container">
         <div class="notice-box">
@@ -1036,7 +1079,7 @@
 
   <div class="dl-counter" id="download-counter" aria-live="polite">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
-    <span><strong id="dl-count">90</strong> downloads yet</span>
+    <span><strong id="dl-count">101</strong> downloads yet</span>
   </div>
 
   <footer>
