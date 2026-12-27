@@ -160,7 +160,7 @@
       </div>
       <div>
         <h1>Forty<span style="color: #99a2f5; font-weight: 500;">Fetch</span> Setup</h1>
-        <p id="ver-sub">Version 5.0.2 &middot; Windows 64-bit</p>
+        <p id="ver-sub">Version 5.0.3 &middot; Windows 64-bit</p>
       </div>
     </div>
 
@@ -224,7 +224,7 @@
       window.__setupDispatch = function (msg) {
         if (msg.type === "init") {
           $("install-dir").value = msg.default_dir || "";
-          $("ver-sub").textContent = "Version " + (msg.version || "5.0.2") + " · Windows 64-bit";
+          $("ver-sub").textContent = "Version " + (msg.version || "5.0.3") + " · Windows 64-bit";
         } else if (msg.type === "dir") {
           if (msg.path) $("install-dir").value = msg.path;
         } else if (msg.type === "progress") {

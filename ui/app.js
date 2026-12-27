@@ -30,7 +30,7 @@
       start_with_windows: false
     },
     history: [],
-    appVersion: "5.0.2",
+    appVersion: "5.0.3",
     pendingUpdate: null,
     ytdlpVersion: "--",
     ffmpegVersion: "--",
@@ -392,6 +392,8 @@
     $("btn-fetch").disabled = state.busy;
     $("btn-fetch-label").textContent = state.busy ? "Fetching..." : "Fetch";
     $("btn-cancel").hidden = !state.busy;
+    $("btn-cancel").disabled = false;
+    $("btn-cancel").textContent = "Cancel";
     $("engine-dot").classList.toggle("busy", state.busy);
     $("engine-state").textContent = state.busy ? "Downloading" : "Ready";
   }
@@ -418,7 +420,11 @@
   }
 
   $("btn-fetch").addEventListener("click", () => startFetch());
-  $("btn-cancel").addEventListener("click", () => ipc("cancel_download"));
+  $("btn-cancel").addEventListener("click", () => {
+    $("btn-cancel").disabled = true;
+    $("btn-cancel").textContent = "Stopping...";
+    ipc("cancel_download");
+  });
 
   // Settings handlers
   document.querySelectorAll("[data-theme-choice]").forEach((btn) => {

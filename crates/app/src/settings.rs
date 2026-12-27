@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-pub const APP_VERSION: &str = "5.0.2";
+pub const APP_VERSION: &str = "5.0.3";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -24,7 +24,7 @@ impl Default for AppSettings {
             default_quality: "1080p 60fps".to_string(),
             save_path: default_downloads_dir().to_string_lossy().to_string(),
             download_subtitles: false,
-            embed_thumbnail: true,
+            embed_thumbnail: false,
             embed_metadata: true,
             max_connections: "5".to_string(),
             start_with_windows: false,

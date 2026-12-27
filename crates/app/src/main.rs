@@ -6,18 +6,18 @@ mod settings;
 use engine::{
     apply_update_and_relaunch, build_ytdlp_args, download_app_update, ensure_tools_extracted,
     fetch_latest_app_release, kill_process_tree, now_timestamp, open_path, open_url,
-    read_clipboard_text, read_ffmpeg_version, read_ytdlp_version, ToolPaths,
+    read_clipboard_text, read_ffmpeg_version, read_lines_lossy, read_ytdlp_version, ToolPaths,
 };
 use serde_json::{json, Value};
 use settings::{
     is_version_newer, load_history, load_settings, save_history, save_settings,
     set_start_with_windows, AppSettings, HistoryItem, APP_VERSION,
 };
-use std::io::{BufRead, BufReader};
+use std::io::BufReader;
 use std::os::windows::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::{
-    atomic::{AtomicBool, AtomicU32, Ordering},
+    atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
     Arc, Mutex,
 };
 use std::thread;
@@ -90,6 +90,7 @@ struct AppState {
     active_pid: Arc<AtomicU32>,
     cancelled: Arc<AtomicBool>,
     busy: Arc<AtomicBool>,
+    job_id: Arc<AtomicU64>,
     hwnd: isize,
 }
 
@@ -154,6 +155,7 @@ fn main() {
         active_pid: Arc::new(AtomicU32::new(0)),
         cancelled: Arc::new(AtomicBool::new(false)),
         busy: Arc::new(AtomicBool::new(false)),
+        job_id: Arc::new(AtomicU64::new(0)),
         hwnd,
     }));
 
@@ -385,9 +387,21 @@ fn handle_ipc(msg: Value, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<U
                 (Arc::clone(&s.cancelled), Arc::clone(&s.active_pid))
             };
             cancelled.store(true, Ordering::SeqCst);
-            let pid = active_pid.load(Ordering::SeqCst);
+            send_js(
+                proxy,
+                json!({
+                    "type": "progress",
+                    "percent": 0,
+                    "status": "Cancelling...",
+                    "metrics": "Stopping",
+                    "meta": "Stopping active download"
+                }),
+            );
+            let pid = active_pid.swap(0, Ordering::SeqCst);
             if pid != 0 {
-                kill_process_tree(pid);
+                thread::spawn(move || {
+                    kill_process_tree(pid);
+                });
             }
         }
         "start_download" => {
@@ -409,13 +423,14 @@ fn handle_ipc(msg: Value, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<U
                 .trim()
                 .to_string();
 
-            let (settings, active_pid, cancelled, busy) = {
+            let (settings, active_pid, cancelled, busy, job_id_arc) = {
                 let s = state.lock().unwrap();
                 (
                     s.settings.clone(),
                     Arc::clone(&s.active_pid),
                     Arc::clone(&s.cancelled),
                     Arc::clone(&s.busy),
+                    Arc::clone(&s.job_id),
                 )
             };
 
@@ -423,6 +438,7 @@ fn handle_ipc(msg: Value, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<U
                 return;
             }
             cancelled.store(false, Ordering::SeqCst);
+            let my_job_id = job_id_arc.fetch_add(1, Ordering::SeqCst) + 1;
 
             let save_path = if save_path_req.is_empty() {
                 settings.save_path.clone()
@@ -433,7 +449,19 @@ fn handle_ipc(msg: Value, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<U
             let st = Arc::clone(state);
             let p = proxy.clone();
             thread::spawn(move || {
-                run_download(url, quality, save_path, settings, st, p, active_pid, cancelled, busy);
+                run_download(
+                    url,
+                    quality,
+                    save_path,
+                    settings,
+                    st,
+                    p,
+                    active_pid,
+                    cancelled,
+                    busy,
+                    job_id_arc,
+                    my_job_id,
+                );
             });
         }
         "check_updates" => {
@@ -563,8 +591,13 @@ fn run_download(
     active_pid: Arc<AtomicU32>,
     cancelled: Arc<AtomicBool>,
     busy: Arc<AtomicBool>,
+    job_id: Arc<AtomicU64>,
+    my_job_id: u64,
 ) {
     let finish = |status: &str, title: String, msg: Option<String>| {
+        if job_id.load(Ordering::SeqCst) != my_job_id {
+            return;
+        }
         busy.store(false, Ordering::SeqCst);
         active_pid.store(0, Ordering::SeqCst);
         let item = HistoryItem {
@@ -604,6 +637,11 @@ fn run_download(
         }
     };
 
+    if cancelled.load(Ordering::SeqCst) {
+        finish("cancelled", url.clone(), None);
+        return;
+    }
+
     if let Err(e) = std::fs::create_dir_all(&save_path) {
         finish("failed", url.clone(), Some(format!("Cannot access folder: {e}")));
         return;
@@ -616,6 +654,11 @@ fn run_download(
             return;
         }
     };
+
+    if cancelled.load(Ordering::SeqCst) {
+        finish("cancelled", url.clone(), None);
+        return;
+    }
 
     let (args, is_mp3) = build_ytdlp_args(&paths, &settings, &url, &quality, &save_path);
 
@@ -633,7 +676,17 @@ fn run_download(
         }
     };
 
-    active_pid.store(child.id(), Ordering::SeqCst);
+    let pid = child.id();
+    active_pid.store(pid, Ordering::SeqCst);
+
+    // Close the race window if Cancel arrived during spawn()
+    if cancelled.load(Ordering::SeqCst) {
+        active_pid.store(0, Ordering::SeqCst);
+        kill_process_tree(pid);
+        let _ = child.wait();
+        finish("cancelled", url.clone(), None);
+        return;
+    }
 
     let stderr = child.stderr.take();
     let err_buf = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -641,8 +694,10 @@ fn run_download(
     let err_proxy = proxy.clone();
     let stderr_handle = thread::spawn(move || {
         if let Some(se) = stderr {
-            let reader = BufReader::new(se);
-            for line in reader.lines().map_while(Result::ok) {
+            read_lines_lossy(BufReader::new(se), |line| {
+                if line.is_empty() {
+                    return;
+                }
                 let level = if line.contains("ERROR") {
                     "error"
                 } else if line.contains("WARNING") {
@@ -657,7 +712,7 @@ fn run_download(
                         b.remove(0);
                     }
                 }
-            }
+            });
         }
     });
 
@@ -665,8 +720,10 @@ fn run_download(
     let mut last_emit = Instant::now() - Duration::from_millis(200);
 
     if let Some(stdout) = child.stdout.take() {
-        let reader = BufReader::new(stdout);
-        for line in reader.lines().map_while(Result::ok) {
+        read_lines_lossy(BufReader::new(stdout), |line| {
+            if line.is_empty() || cancelled.load(Ordering::SeqCst) {
+                return;
+            }
             if let Some(t) = line.strip_prefix("FFTITLE|") {
                 title = t.trim().to_string();
                 send_js(
@@ -679,19 +736,29 @@ fn run_download(
                         "meta": title
                     }),
                 );
-                continue;
+                return;
             }
             if let Some(rest) = line.strip_prefix("FFPROG|") {
                 let parts: Vec<&str> = rest.split('|').collect();
                 let pct_raw = parts.first().copied().unwrap_or("0").replace('%', "");
                 let pct: f64 = pct_raw.trim().parse::<f64>().unwrap_or(0.0).clamp(0.0, 100.0);
-                let speed = parts.get(1).copied().unwrap_or("").trim();
-                let eta = parts.get(2).copied().unwrap_or("").trim();
+                let speed_raw = parts.get(1).copied().unwrap_or("").trim();
+                let eta_raw = parts.get(2).copied().unwrap_or("").trim();
+                let speed = if speed_raw.is_empty() || speed_raw == "NA" || speed_raw.contains("Unknown") {
+                    ""
+                } else {
+                    speed_raw
+                };
+                let eta = if eta_raw.is_empty() || eta_raw == "NA" || eta_raw.contains("Unknown") {
+                    ""
+                } else {
+                    eta_raw
+                };
                 if last_emit.elapsed() >= Duration::from_millis(65) || pct >= 100.0 {
                     last_emit = Instant::now();
-                    let metrics = if !speed.is_empty() && speed != "NA" && !eta.is_empty() && eta != "NA" {
+                    let metrics = if !speed.is_empty() && !eta.is_empty() {
                         format!("{speed} · ETA {eta}")
-                    } else if !speed.is_empty() && speed != "NA" {
+                    } else if !speed.is_empty() {
                         speed.to_string()
                     } else {
                         format!("{pct:.0}%")
@@ -707,16 +774,27 @@ fn run_download(
                         }),
                     );
                 }
-                continue;
+                return;
             }
 
-            if line.contains("[Merger]") || line.contains("[ExtractAudio]") || line.contains("[EmbedThumbnail]") || line.contains("[Metadata]") {
+            let meta = if title.is_empty() { &url } else { &title };
+            if line.contains("Downloading webpage") || line.contains("Extracting URL") {
+                send_js(&proxy, json!({ "type": "progress", "percent": 0, "status": "Fetching video info...", "metrics": "Connecting", "meta": meta }));
+            } else if line.contains("Solving JS") {
+                send_js(&proxy, json!({ "type": "progress", "percent": 0, "status": "Solving YouTube challenge...", "metrics": "Preparing", "meta": meta }));
+            } else if line.contains("Sleeping") {
+                send_js(&proxy, json!({ "type": "progress", "percent": 0, "status": "Waiting for site cooldown...", "metrics": "Rate limit", "meta": meta }));
+            } else if line.contains("Downloading subtitles") || line.contains("Writing video subtitles") {
+                send_js(&proxy, json!({ "type": "progress", "percent": 0, "status": "Downloading subtitles...", "metrics": "Preparing", "meta": meta }));
+            } else if line.contains("[Merger]") || line.contains("[ExtractAudio]") || line.contains("[EmbedThumbnail]") || line.contains("[Metadata]") {
                 let label = if is_mp3 && line.contains("[ExtractAudio]") {
                     "Converting to MP3..."
                 } else if line.contains("[Merger]") {
                     "Merging streams with FFmpeg..."
+                } else if line.contains("[EmbedThumbnail]") {
+                    "Embedding thumbnail..."
                 } else {
-                    "Finalizing metadata..."
+                    "Writing metadata..."
                 };
                 send_js(
                     &proxy,
@@ -725,13 +803,13 @@ fn run_download(
                         "percent": 99,
                         "status": label,
                         "metrics": "Post-processing",
-                        "meta": if title.is_empty() { &url } else { &title }
+                        "meta": meta
                     }),
                 );
             }
 
             send_js(&proxy, json!({ "type": "log", "line": line, "level": "info" }));
-        }
+        });
     }
 
     let status = child.wait();

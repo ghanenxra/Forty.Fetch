@@ -1,13 +1,15 @@
 use crate::settings::{tools_dir, AppSettings, APP_VERSION};
 use std::fs::{self, File};
-use std::io::{self, Cursor};
+use std::io::{self, BufRead, Cursor};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
 use zip::ZipArchive;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const TOOLS_ZIP: &[u8] = include_bytes!("../../../assets/tools.zip");
+static EXTRACT_LOCK: Mutex<()> = Mutex::new(());
 
 pub struct ToolPaths {
     pub dir: PathBuf,
@@ -33,6 +35,7 @@ impl ToolPaths {
 }
 
 pub fn ensure_tools_extracted() -> Result<ToolPaths, String> {
+    let _guard = EXTRACT_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let paths = ToolPaths::resolve();
     let stamp_path = paths.dir.join(".bundle_version");
     let current_stamp = fs::read_to_string(&stamp_path).unwrap_or_default();
@@ -157,11 +160,14 @@ pub fn build_ytdlp_args(
         "--newline".to_string(),
         "--progress".to_string(),
         "--no-color".to_string(),
+        "--no-quiet".to_string(),
         "--no-check-certificates".to_string(),
+        "--socket-timeout".to_string(),
+        "20".to_string(),
         "--retries".to_string(),
-        "10".to_string(),
+        "5".to_string(),
         "--fragment-retries".to_string(),
-        "10".to_string(),
+        "5".to_string(),
         "--concurrent-fragments".to_string(),
         conns.to_string(),
         "--ffmpeg-location".to_string(),
@@ -203,7 +209,7 @@ pub fn build_ytdlp_args(
             "--write-subs".to_string(),
             "--write-auto-subs".to_string(),
             "--sub-langs".to_string(),
-            "en.*".to_string(),
+            "en".to_string(),
         ]);
     }
     if settings.embed_thumbnail {
@@ -216,6 +222,24 @@ pub fn build_ytdlp_args(
     args.push("--".to_string());
     args.push(url.to_string());
     (args, is_mp3)
+}
+
+pub fn read_lines_lossy<R: BufRead>(mut reader: R, mut on_line: impl FnMut(String)) {
+    let mut buf = Vec::new();
+    loop {
+        buf.clear();
+        match reader.read_until(b'\n', &mut buf) {
+            Ok(0) => break,
+            Ok(_) => {
+                while matches!(buf.last(), Some(b'\n' | b'\r')) {
+                    buf.pop();
+                }
+                let line = String::from_utf8_lossy(&buf).into_owned();
+                on_line(line);
+            }
+            Err(_) => break,
+        }
+    }
 }
 
 pub fn kill_process_tree(pid: u32) {
@@ -431,9 +455,24 @@ mod tests {
         assert!(args.contains(&"16".to_string()));
         assert!(args.contains(&"--extract-audio".to_string()));
         assert!(!args.contains(&"--merge-output-format".to_string()));
+        assert!(args.contains(&"--no-quiet".to_string()));
+        assert!(args.contains(&"--sub-langs".to_string()));
+        assert!(args.contains(&"en".to_string()));
+        assert!(!args.contains(&"en.*".to_string()));
         assert!(args.contains(&"--write-subs".to_string()));
         assert!(args.contains(&"--no-playlist".to_string()));
         assert!(args.contains(&"node".to_string()));
         assert!(!args.contains(&"deno,node,bun,quickjs".to_string()));
+    }
+
+    #[test]
+    fn lossy_reader_handles_non_utf8() {
+        let data: &[u8] = b"hello\nbad\xffbytes\r\nend";
+        let mut out = Vec::new();
+        read_lines_lossy(Cursor::new(data), |l| out.push(l));
+        assert_eq!(out.len(), 3);
+        assert_eq!(out[0], "hello");
+        assert!(out[1].starts_with("bad") && out[1].ends_with("bytes"));
+        assert_eq!(out[2], "end");
     }
 }
