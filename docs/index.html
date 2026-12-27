@@ -832,7 +832,7 @@
       <div class="container">
         <div class="meta-line">
           <span class="meta-dot" aria-hidden="true"></span>
-          <span>Release <strong class="meta-mono release-tag">v5.0.3</strong></span>
+          <span>Release <strong class="meta-mono release-tag">v5.0.4</strong></span>
           <span aria-hidden="true">&middot;</span>
           <span>Windows 10 / 11 (64-bit)</span>
         </div>
@@ -873,7 +873,7 @@
       <div class="container">
         <div class="app-frame">
           <div class="frame-chrome">
-            <span>FortyFetch <span class="release-tag">v5.0.3</span></span>
+            <span>FortyFetch <span class="release-tag">v5.0.4</span></span>
             <span>Rust + WebView2</span>
           </div>
           <div class="frame-layout">
@@ -1113,7 +1113,7 @@
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (!data) return;
-          const tag = data.tag_name || "v5.0.3";
+          const tag = data.tag_name || "v5.0.4";
           document.querySelectorAll(".release-tag").forEach((el) => {
             el.textContent = tag;
           });

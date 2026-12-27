@@ -30,7 +30,7 @@
       start_with_windows: false
     },
     history: [],
-    appVersion: "5.0.3",
+    appVersion: "5.0.4",
     pendingUpdate: null,
     ytdlpVersion: "--",
     ffmpegVersion: "--",
@@ -40,6 +40,13 @@
   };
 
   const $ = (id) => document.getElementById(id);
+
+  window.addEventListener("error", (e) => {
+    ipc("js_error", { message: String(e.message || e), line: e.lineno || 0 });
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    ipc("js_error", { message: String(e.reason || e) });
+  });
 
   function ipc(cmd, payload) {
     const msg = JSON.stringify(Object.assign({ cmd }, payload || {}));
@@ -374,7 +381,7 @@
     const p = Math.max(0, Math.min(100, Number(percent) || 0));
     const offset = RING_CIRCUMFERENCE * (1 - p / 100);
     $("ring-fill").style.strokeDashoffset = String(offset);
-    $("ring-fill").className = "ring-fill" + (mode ? " " + mode : "");
+    $("ring-fill").setAttribute("class", "ring-fill" + (mode ? " " + mode : ""));
     $("ring-label").textContent = Math.round(p) + "%";
     $("bar-fill").style.transform = `scaleX(${p / 100})`;
     $("bar-fill").className = "bar-fill" + (mode ? " " + mode : "");
@@ -580,7 +587,7 @@
       case "init": {
         Object.assign(state.settings, msg.settings || {});
         state.history = Array.isArray(msg.history) ? msg.history : [];
-        state.appVersion = msg.app_version || "5.0.0";
+        state.appVersion = msg.app_version || "5.0.4";
         state.ytdlpVersion = msg.ytdlp_version || "--";
         state.ffmpegVersion = msg.ffmpeg_version || "--";
 

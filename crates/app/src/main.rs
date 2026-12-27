@@ -98,7 +98,19 @@ fn send_js(proxy: &EventLoopProxy<UserEvent>, payload: Value) {
     let _ = proxy.send_event(UserEvent::JsDispatch(payload));
 }
 
+fn debug_log(msg: &str) {
+    let dir = settings::app_data_dir();
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("last_run.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        use std::io::Write;
+        let _ = writeln!(f, "{msg}");
+    }
+}
+
 fn main() {
+    let _ = std::fs::create_dir_all(settings::app_data_dir());
+    let _ = std::fs::write(settings::app_data_dir().join("last_run.log"), format!("FortyFetch v{APP_VERSION} started\n"));
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
@@ -170,12 +182,18 @@ fn main() {
             Event::UserEvent(UserEvent::JsDispatch(val)) => {
                 if let Ok(json_str) = serde_json::to_string(&val) {
                     let script = format!("window.__ffDispatch && window.__ffDispatch({json_str});");
-                    let _ = webview.evaluate_script(&script);
+                    if let Err(e) = webview.evaluate_script(&script) {
+                        debug_log(&format!("evaluate_script error: {e}"));
+                    }
                 }
             }
             Event::UserEvent(UserEvent::IpcMessage(raw)) => {
+                let preview: String = raw.chars().take(300).collect();
+                debug_log(&format!("IPC recv: {preview}"));
                 if let Ok(msg) = serde_json::from_str::<Value>(&raw) {
                     handle_ipc(msg, &state_for_loop, &proxy_for_loop);
+                } else {
+                    debug_log("IPC JSON parse failed");
                 }
             }
             Event::UserEvent(UserEvent::Exit) => {
@@ -202,6 +220,9 @@ fn main() {
 fn handle_ipc(msg: Value, state: &Arc<Mutex<AppState>>, proxy: &EventLoopProxy<UserEvent>) {
     let cmd = msg.get("cmd").and_then(|v| v.as_str()).unwrap_or("");
     match cmd {
+        "js_error" => {
+            debug_log(&format!("JS ERROR: {msg}"));
+        }
         "ready" => {
             let (settings, history) = {
                 let s = state.lock().unwrap();
@@ -595,6 +616,7 @@ fn run_download(
     my_job_id: u64,
 ) {
     let finish = |status: &str, title: String, msg: Option<String>| {
+        debug_log(&format!("finish status={status} title={title} msg={msg:?}"));
         if job_id.load(Ordering::SeqCst) != my_job_id {
             return;
         }
@@ -650,20 +672,24 @@ fn run_download(
     let paths = match ensure_tools_extracted() {
         Ok(p) => p,
         Err(e) => {
+            debug_log(&format!("ensure_tools_extracted failed: {e}"));
             finish("failed", url.clone(), Some(e));
             return;
         }
     };
 
     if cancelled.load(Ordering::SeqCst) {
+        debug_log("cancelled before spawn");
         finish("cancelled", url.clone(), None);
         return;
     }
 
     let (args, is_mp3) = build_ytdlp_args(&paths, &settings, &url, &quality, &save_path);
+    debug_log(&format!("spawning {:?} {:?}", paths.ytdlp, args));
 
     let mut child = match Command::new(&paths.ytdlp)
         .args(&args)
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .creation_flags(CREATE_NO_WINDOW)
@@ -671,10 +697,12 @@ fn run_download(
     {
         Ok(c) => c,
         Err(e) => {
+            debug_log(&format!("spawn failed: {e}"));
             finish("failed", url.clone(), Some(format!("Failed to start yt-dlp: {e}")));
             return;
         }
     };
+    debug_log(&format!("spawned pid={}", child.id()));
 
     let pid = child.id();
     active_pid.store(pid, Ordering::SeqCst);
@@ -814,6 +842,7 @@ fn run_download(
 
     let status = child.wait();
     let _ = stderr_handle.join();
+    debug_log(&format!("child exited: {status:?}"));
 
     if cancelled.load(Ordering::SeqCst) {
         finish("cancelled", if title.is_empty() { url.clone() } else { title }, None);
